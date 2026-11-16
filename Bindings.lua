@@ -1,15 +1,60 @@
 ------------------------------------------------------------------------
 -- Localizing and loading the addon DB
 ------------------------------------------------------------------------
-local _, Handlium = ...
-local bindFrame = CreateFrame("Frame")
+local addonName, Handlium = ...
+local bindFrame = CreateFrame("Frame", "HandliumBindFrame")
 local handler = CreateFrame("Frame")
+
+------------------------------------------------------------------------
+-- Helper: Determine primary talent tree in Classic / WoW Forever
+------------------------------------------------------------------------
+local function GetPrimaryTalentTree()
+  local numTabs = GetNumTalentTabs and GetNumTalentTabs() or 0
+  local bestTab = "None"
+  local maxPoints = 0
+
+  for i = 1, numTabs do
+    -- Classic / Forever signature: name, texture, pointsSpent, fileName
+    local name, _, pointsSpent = GetTalentTabInfo(i)
+    if name and pointsSpent and pointsSpent > maxPoints then
+      maxPoints = pointsSpent
+      bestTab = name
+    end
+  end
+
+  return bestTab
+end
+
+------------------------------------------------------------------------
+-- ClearAllBindings()
+------------------------------------------------------------------------
+function ClearAllBindings()
+  if InCombatLockdown() then return end
+
+  for i = 1, GetNumBindings() do
+    for j = select("#", GetBinding(i)), 2, -1 do
+      local b = select(j, GetBinding(i))
+      if b then
+        SetBinding(b)
+      end
+    end
+  end
+
+  SetBinding("ESCAPE", "TOGGLEGAMEMENU")
+  SetBinding("/", "OPENCHATSLASH")
+end
 
 ------------------------------------------------------------------------
 -- Basic Bindings
 ------------------------------------------------------------------------
 local function ApplyMyBindings(silent)
-  ClearAllBindings() -- Since we're hardwiring these; no need to keep some ;P
+  if InCombatLockdown() then
+    print("|cffff6000Handlium:|r Cannot apply bindings while in combat.")
+    return
+  end
+
+  ClearAllBindings()
+
   -- Movement
   SetBinding("W", "MOVEFORWARD")
   SetBinding("SHIFT-W", "TOGGLEAUTORUN")
@@ -46,168 +91,125 @@ local function ApplyMyBindings(silent)
   -- UI Panels
   SetBinding("ESCAPE", "TOGGLEGAMEMENU")
   SetBinding("B", "OPENALLBAGS")
-    -- Maps 'n Quests
+
+  -- Maps 'n Quests
   SetBinding("M", "TOGGLEWORLDMAP")
   SetBinding("SHIFT-M", "TOGGLEBATTLEFIELDMINIMAP")
   SetBinding("L", "TOGGLEQUESTLOG")
-    -- Character
+
+  -- Character & Social
   SetBinding("F9", "TOGGLECHARACTER0")
   SetBinding("SHIFT-F9", "TOGGLESPELLBOOK")
-  SetBinding("CTRL-F9",  "TOGGLETALENTS")
-    -- Pets 'n mounts
+  SetBinding("CTRL-F9", "TOGGLETALENTS")
   SetBinding("K", "TOGGLECOLLECTIONS")
   SetBinding("SHIFT-K", "TOGGLECOLLECTIONSMOUNTJOURNAL")
   SetBinding("O", "TOGGLESOCIAL")
   SetBinding("SHIFT-O", "TOGGLEGUILDTAB")
-
-  SetBinding("F11", "TOGGLEDUNGEONSANDRAIDS") --groupfinder
-  SetBinding("SHIFT-F11", "TOGGLEENCOUNTERJOURNAL")
-  SetBinding("ALT-F11", "TOGGLEGARRISONREPORT")
-
-  -- UI Toggles
-  -- SetBinding("ALT-Z", "TOGGLEUI")
-  -- SetBinding("CTRL-R", "TOGGLEFPS")
+  SetBinding("F11", "TOGGLEDUNGEONSANDRAIDS")
 
   -- Camera
   SetBinding("MOUSEWHEELUP", "CAMERAZOOMIN")
   SetBinding("MOUSEWHEELDOWN", "CAMERAZOOMOUT")
 
-  -- -- Vehicle Aim
-  -- SetBinding("CTRL-MOUSEWHEELUP", "VEHICLEAIMUP")
-  -- SetBinding("CTRL-MOUSEWHEELDOWN", "VEHICLEAIMDOWN")
-
-  -- Addons
-  SetBinding("CTRL-V", "DISMOUNT") -- Using an addon that hijacks DISMOUNT
+  -- Addons & Utility
+  SetBinding("CTRL-V", "DISMOUNT")
   SetBinding("F12", "CLICK CorkFrame:LeftButton")
-  SetBinding("SHIFT-F", "SPELL Survey")
+  SetBinding("SHIFT-F", "SPELL Fishing")
   SetBinding("CTRL-F", "ITEM Deadly Iron Trap")
-
-  -- Trinkets
   SetBinding("X", "MACRO trinkets")
 
   if not silent then
-    print("Bindings applied.")
+    print("|cffff6000Handlium:|r Base bindings applied.")
   end
 end
 
+------------------------------------------------------------------------
+-- Override Class / Spec Bindings
+------------------------------------------------------------------------
 local function ApplyMyOverrideBindings(silent)
-  local _, class = UnitClass("player")
-  local _, race = UnitRace("player")
-  local curSpec = GetSpecialization()
-  local specName = curSpec and select(2, GetSpecializationInfo(curSpec)) or "None"
-  local ob = {
-    -- ["ALT-Q"] = "MACRO QuestItem",
-    -- ["ALT-`"] = "ITEM Hearthstone",
-  }
+  if InCombatLockdown() then
+    print("|cffff6000Handlium:|r Cannot apply override bindings in combat.")
+    return
+  end
 
-  -- [[ Druid Bindings ]] --
+  ClearOverrideBindings(bindFrame)
+
+  local _, class = UnitClass("player")
+  local specName = GetPrimaryTalentTree()
+  local ob = {}
+
   if class == "DRUID" then
     ob["Q"] = "SPELL Running Wild"
-    ob["E"] = "SPELL Darkflight" -- Worgen biatches
-
-    -- Shapeshift Forms
+    ob["E"] = "SPELL Darkflight"
     ob["SHIFT-F1"] = "SPELL Bear Form"
     ob["SHIFT-F2"] = "SPELL Cat Form"
     ob["SHIFT-F3"] = "SPELL Travel Form"
     ob["SHIFT-F4"] = "SPELL Flight Form"
 
-    -- [[ Mage Bindings ]] --
   elseif class == "MAGE" then
-    -- Base
     ob["Q"] = "SPELL Greater Invisibility"
     ob["T"] = "SPELL Blink"
     ob["C"] = "SPELL Icy Veins"
     ob["F"] = "SPELL Counterspell"
     ob["H"] = "SPELL Spellsteal"
     ob["SHIFT-X"] = "SPELL Evocation"
-    ob["§"] = "MACRO Bomb"
-
-    ob["SHIFT-§"] = "SPELL Amplify Magic"
+    ob[" "] = "MACRO Bomb"
+    ob["SHIFT- "] = "SPELL Amplify Magic"
     ob["SHIFT-Q"] = "SPELL Ice Block"
     ob["SHIFT-R"] = "SPELL Presence of Mind"
-    if specName == 'Arcane' then
 
-    elseif specName == 'Frost' then
-
-    end
-
-    -- [[ Monk Bindings ]] --
   elseif class == "MONK" then
     ob["Q"] = "SPELL Roll"
 
-    -- [[ Priest Bindings ]] --
   elseif class == "PRIEST" then
-    ob["Q"] = "MACRO Pr01"
+    ob["Q"] = "MACRO SelfShield"
     ob["G"] = "SPELL Fade"
     ob["E"] = "SPELL Mass Dispel"
     ob["F"] = "SPELL Power Word: Barrier"
     ob["SHIFT-F"] = "SPELL Clarity of Will"
-
     ob["SHIFT-C"] = "SPELL Psychic Scream"
-    ob["SHIFT-G"] = "MACRO /cast [@mouseover,help,nodead][@player] Leap of Faith"
-    ob["SHIFT-H"] = "MACRO /stopcasting /cast Silence"
-    ob["ALT-G"] = "MACRO /cast [@mouseover,help,nodead][@player] Levitate"
+    ob["SHIFT-G"] = "MACRO LeapOfFaith"
+    ob["SHIFT-H"] = "MACRO SilenceStop"
+    ob["ALT-G"] = "MACRO LevitateMouse"
 
-    -- Shadow
     if specName == "Shadow" then
-    ob["SHIFT-X"] = "SPELL Shadow Word: Death"
-    ob["|"] = "SPELL Shadowform"
-
-    -- Disc
-    -- ob["H"] = "SPELL Power Word: Barrier"
-    -- ob["T"] = "MACRO /cast [@mouseover] Void Shift"
-    -- ob["X"] = "SPELL Archangel"
-    -- ob["Z"] = "MACRO /cast [@mouseover] Pain Suppression"
-
-    -- ob["SHIFT-X"] = "SPELL Spirit Shell"
-    -- ob["SHIFT-H"] = "SPELL LoF"
+      ob["SHIFT-X"] = "SPELL Shadow Word: Death"
+      ob["|"] = "SPELL Shadowform"
     end
-    -- [[ Shaman Bindings ]] --
+
   elseif class == "SHAMAN" then
-    -- base
     ob["Q"] = "MACRO Interupt"
     ob["SHIFT-Q"] = "MACRO CC"
     ob["E"] = "SPELL Astral Shift"
     ob["G"] = "SPELL Ascendance"
     ob["U"] = "SPELL Far Sight"
+    ob["SHIFT-V"] = "SPELL Lightning Shield"
 
-      -- Since I rebind my F keys ..
-    ob["§"] = "FOCUSTARGET"
-    ob["SHIFT-§"] = "TARGETFOCUS"
-
-    -- Elemental
     if specName == "Elemental" then
       ob["F"] = "SPELL Shamanistic Rage"
-
       ob["CTRL-F1"] = "SPELL Fire Elemental Totem"
       ob["CTRL-F2"] = "SPELL Earth Elemental Totem"
-
       ob["ALT-F2"] = "SPELL Earthgrab Totem"
       ob["SHIFT-Q"] = "SPELL Gift of the Naaru"
     elseif specName == "Restoration" then
       ob["V"] = "SPELL Water Shield"
       ob["SHIFT-V"] = "SPELL Lightning Shield"
-
       ob["Q"] = "MACRO NO"
       ob["SHIFT-Q"] = "SPELL Elemental Blast"
-
       ob["F1"] = "SPELL Searing Totem"
       ob["F2"] = "SPELL Spirit Link Totem"
       ob["F3"] = "SPELL Healing Stream Totem"
       ob["F4"] = "SPELL Windwalk Totem"
-
       ob["CTRL-F1"] = "SPELL Fire Elemental Totem"
       ob["CTRL-F2"] = "SPELL Earth Elemental Totem"
       ob["CTRL-F3"] = "SPELL Healing Tide Totem"
       ob["CTRL-F4"] = "SPELL Capacitor Totem"
-
       ob["SHIFT-F1"] = "SPELL Totemic Recall"
       ob["SHIFT-F2"] = "SPELL Totemic Projection"
     end
 
   elseif class == "WARLOCK" then
     ob["Q"] = "SPELL Life Tap"
-
   end
 
   for key, action in pairs(ob) do
@@ -215,12 +217,16 @@ local function ApplyMyOverrideBindings(silent)
   end
 
   if not silent then
-    print("Override bindings applied.")
-    print("Active Spec is " .. specName)
+    print("|cffff6000Handlium:|r Override bindings applied (Tree: " .. specName .. ").")
   end
 end
 
+------------------------------------------------------------------------
+-- Action Bar Bindings
+------------------------------------------------------------------------
 local function ApplyDefaultActionBindings(full, silent)
+  if InCombatLockdown() then return end
+
   SetBinding("1", "ACTIONBUTTON1")
   SetBinding("2", "ACTIONBUTTON2")
   SetBinding("3", "ACTIONBUTTON3")
@@ -230,23 +236,14 @@ local function ApplyDefaultActionBindings(full, silent)
   SetBinding("7", "ACTIONBUTTON7")
   SetBinding("8", "ACTIONBUTTON8")
 
-  -- Ensuring my Shift Macro's work, so this UNbinds the shifties.
-  SetBinding("SHIFT-1")
-  SetBinding("SHIFT-2")
-  SetBinding("SHIFT-3")
-  SetBinding("SHIFT-4")
-  SetBinding("SHIFT-5")
-  SetBinding("SHIFT-6")
-  SetBinding("SHIFT-7")
-  SetBinding("SHIFT-8")
-  SetBinding("SHIFT-9")
-  SetBinding("SHIFT-0")
-  SetBinding("SHIFT--")
-  SetBinding("SHIFT-=")
+  -- Unbind Shift+Number so shift-modifier macros work cleanly
+  for _, key in ipairs({ "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "=" }) do
+    SetBinding("SHIFT-" .. key)
+  end
 
   if not full then
     if not silent then
-      print("Bindings applied for action buttons 1-8.")
+      print("|cffff6000Handlium:|r Bindings applied for action buttons 1-8.")
     end
     return
   end
@@ -257,55 +254,49 @@ local function ApplyDefaultActionBindings(full, silent)
   SetBinding("=", "ACTIONBUTTON12")
 
   if not silent then
-    print("Bindings applied for action buttons 1-12.")
+    print("|cffff6000Handlium:|r Bindings applied for action buttons 1-12.")
   end
 end
 
-SetBinding("ESCAPE", "TOGGLEGAMEMENU")
-SetBinding("/", "OPENCHATSLASH")
-
-
-
 ------------------------------------------------------------------------
---  ClearAllBindings()
---    Removes all bindings, and then applies the following bindings:
---      [1] ESC -> Toggle main menu
---      [2] / -> Open chat input box with a pre-filled slash
+-- Event Wiring & Slash Command
 ------------------------------------------------------------------------
-function ClearAllBindings()
-  for i = 1, GetNumBindings() do
-    for j = select( "#", GetBinding( i ) ), 2, -1 do
-      local b = select( j, GetBinding( i ) )
-      if b then
-        SetBinding( b )
-      end
-    end
+function Handlium.PLAYER_ENTERING_WORLD()
+  if SystemFont_Shadow_Small then
+    local fontPath, _, fontFlags = SystemFont_Shadow_Small:GetFont()
+    SystemFont_Shadow_Small:SetFont(fontPath or STANDARD_TEXT_FONT, 12, fontFlags or "")
   end
-  SetBinding( "ESCAPE", "TOGGLEGAMEMENU" )
-  SetBinding( "/", "OPENCHATSLASH" )
-end
 
-------------------------------------------------------------------------
--- Voltron Assemble
-------------------------------------------------------------------------
-function Handlium.PLAYER_ENTERING_WORLD(...)
-  SystemFont_Shadow_Small:SetFont(STANDARD_TEXT_FONT, 12) -- changing the macro font, it's too damn small
+  if Handlium.ApplyMyMacros then
+    Handlium.ApplyMyMacros()
+  end
+
   ApplyMyBindings(true)
   ApplyMyOverrideBindings(true)
-  ApplyDefaultActionBindings(nil, true)
+  ApplyDefaultActionBindings(false, true)
   SaveBindings(1) -- 1: Account Wide, 2: Character Wide
-  ApplyMyMacros()
 end
 
-function Handlium.ACTIVE_TALENT_GROUP_CHANGED(...)
+function Handlium.CHARACTER_POINTS_CHANGED()
+  ApplyMyOverrideBindings(true)
+end
+
+function Handlium.PLAYER_TALENT_UPDATE()
   ApplyMyOverrideBindings(false)
-  print("Changed bindings for spec")
 end
 
 handler:SetScript("OnEvent", function(self, event, ...)
-  Handlium[event](self, ...); -- call one of the functions above
-  end)
+  if Handlium[event] then
+    Handlium[event](self, ...)
+  end
+end)
 
-for k, v in pairs(Handlium) do
-  handler:RegisterEvent(k)
+handler:RegisterEvent("PLAYER_ENTERING_WORLD")
+handler:RegisterEvent("CHARACTER_POINTS_CHANGED")
+handler:RegisterEvent("PLAYER_TALENT_UPDATE")
+
+SLASH_HANDLIUM1 = "/handlium"
+SlashCmdList["HANDLIUM"] = function()
+  Handlium.PLAYER_ENTERING_WORLD()
+  print("|cffff6000Handlium:|r Keybindings and macros refreshed.")
 end

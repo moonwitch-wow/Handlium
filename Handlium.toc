@@ -1,21 +1,18 @@
-## Interface: 701000
-
+## Interface: 16001
 ## Title: Handlium
-## Notes: Raping keybindings
+## Notes: Hardwired keybindings and class macros for WoW Forever
 ## Author: Kelly Crabbé AKA MoonWitch
-## Version: 1
+## Version: 3.0.0
 ## X-Website: https://github.com/moonwitch/Handlium
 ## X-Email: kelly.crabbe@gmail.com
 
-# Class bindings
-class\priest.lua
-class\mage.lua
-class\shaman.lua
-class\druid.lua
-class\monk.lua
-class\warlock.lua
-
 createmacro.lua
-
-# Base bindings
 Bindings.lua
+
+# Optional modular class files (uncomment as you populate them)
+# class\priest.lua
+# class\mage.lua
+# class\shaman.lua
+# class\druid.lua
+# class\monk.lua
+# class\warlock.lua
