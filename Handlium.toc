@@ -5,6 +5,9 @@
 ## Version: 3.0.0
 ## X-Website: https://github.com/moonwitch/Handlium
 ## X-Email: kelly.crabbe@gmail.com
+## Category: Keybinds & Macro's
+## IconTexture: Interface\AddOns\Handlium\Handlium.png
+
 
 createmacro.lua
 Bindings.lua

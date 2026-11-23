@@ -113,10 +113,10 @@ local function ApplyMyBindings(silent)
 
   -- Addons & Utility
   SetBinding("CTRL-V", "DISMOUNT")
-  SetBinding("F12", "CLICK CorkFrame:LeftButton")
+  -- SetBinding("F12", "CLICK CorkFrame:LeftButton")
   SetBinding("SHIFT-F", "SPELL Fishing")
-  SetBinding("CTRL-F", "ITEM Deadly Iron Trap")
-  SetBinding("X", "MACRO trinkets")
+  -- SetBinding("CTRL-F", "ITEM Deadly Iron Trap")
+  -- SetBinding("X", "MACRO trinkets")
 
   if not silent then
     print("|cffff6000Handlium:|r Base bindings applied.")
