@@ -9,6 +9,10 @@ local handler = CreateFrame("Frame")
 -- Helper: Determine primary talent tree in Classic / WoW Forever
 ------------------------------------------------------------------------
 local function GetPrimaryTalentTree()
+  if Handlium.GetPrimaryTalentTree then
+    return Handlium.GetPrimaryTalentTree()
+  end
+
   local numTabs = GetNumTalentTabs and GetNumTalentTabs() or 0
   local bestTab = "None"
   local maxPoints = 0
@@ -113,7 +117,6 @@ local function ApplyMyBindings(silent)
 
   -- Addons & Utility
   SetBinding("CTRL-V", "DISMOUNT")
-  -- SetBinding("F12", "CLICK CorkFrame:LeftButton")
   SetBinding("SHIFT-F", "SPELL Fishing")
   -- SetBinding("CTRL-F", "ITEM Deadly Iron Trap")
   -- SetBinding("X", "MACRO trinkets")
@@ -138,78 +141,9 @@ local function ApplyMyOverrideBindings(silent)
   local specName = GetPrimaryTalentTree()
   local ob = {}
 
-  if class == "DRUID" then
-    ob["Q"] = "SPELL Running Wild"
-    ob["E"] = "SPELL Darkflight"
-    ob["SHIFT-F1"] = "SPELL Bear Form"
-    ob["SHIFT-F2"] = "SPELL Cat Form"
-    ob["SHIFT-F3"] = "SPELL Travel Form"
-    ob["SHIFT-F4"] = "SPELL Flight Form"
-
-  elseif class == "MAGE" then
-    ob["Q"] = "SPELL Greater Invisibility"
-    ob["T"] = "SPELL Blink"
-    ob["C"] = "SPELL Icy Veins"
-    ob["F"] = "SPELL Counterspell"
-    ob["H"] = "SPELL Spellsteal"
-    ob["SHIFT-X"] = "SPELL Evocation"
-    ob[" "] = "MACRO Bomb"
-    ob["SHIFT- "] = "SPELL Amplify Magic"
-    ob["SHIFT-Q"] = "SPELL Ice Block"
-    ob["SHIFT-R"] = "SPELL Presence of Mind"
-
-  elseif class == "MONK" then
-    ob["Q"] = "SPELL Roll"
-
-  elseif class == "PRIEST" then
-    ob["Q"] = "MACRO SelfShield"
-    ob["G"] = "SPELL Fade"
-    ob["E"] = "SPELL Mass Dispel"
-    ob["F"] = "SPELL Power Word: Barrier"
-    ob["SHIFT-F"] = "SPELL Clarity of Will"
-    ob["SHIFT-C"] = "SPELL Psychic Scream"
-    ob["SHIFT-G"] = "MACRO LeapOfFaith"
-    ob["SHIFT-H"] = "MACRO SilenceStop"
-    ob["ALT-G"] = "MACRO LevitateMouse"
-
-    if specName == "Shadow" then
-      ob["SHIFT-X"] = "SPELL Shadow Word: Death"
-      ob["|"] = "SPELL Shadowform"
-    end
-
-  elseif class == "SHAMAN" then
-    ob["Q"] = "MACRO Interupt"
-    ob["SHIFT-Q"] = "MACRO CC"
-    ob["E"] = "SPELL Astral Shift"
-    ob["G"] = "SPELL Ascendance"
-    ob["U"] = "SPELL Far Sight"
-    ob["SHIFT-V"] = "SPELL Lightning Shield"
-
-    if specName == "Elemental" then
-      ob["F"] = "SPELL Shamanistic Rage"
-      ob["CTRL-F1"] = "SPELL Fire Elemental Totem"
-      ob["CTRL-F2"] = "SPELL Earth Elemental Totem"
-      ob["ALT-F2"] = "SPELL Earthgrab Totem"
-      ob["SHIFT-Q"] = "SPELL Gift of the Naaru"
-    elseif specName == "Restoration" then
-      ob["V"] = "SPELL Water Shield"
-      ob["SHIFT-V"] = "SPELL Lightning Shield"
-      ob["Q"] = "MACRO NO"
-      ob["SHIFT-Q"] = "SPELL Elemental Blast"
-      ob["F1"] = "SPELL Searing Totem"
-      ob["F2"] = "SPELL Spirit Link Totem"
-      ob["F3"] = "SPELL Healing Stream Totem"
-      ob["F4"] = "SPELL Windwalk Totem"
-      ob["CTRL-F1"] = "SPELL Fire Elemental Totem"
-      ob["CTRL-F2"] = "SPELL Earth Elemental Totem"
-      ob["CTRL-F3"] = "SPELL Healing Tide Totem"
-      ob["CTRL-F4"] = "SPELL Capacitor Totem"
-      ob["SHIFT-F1"] = "SPELL Totemic Recall"
-      ob["SHIFT-F2"] = "SPELL Totemic Projection"
-    end
-
-  elseif class == "WARLOCK" then
-    ob["Q"] = "SPELL Life Tap"
+  local overrideFn = Handlium.ClassOverrides and Handlium.ClassOverrides[class]
+  if overrideFn then
+    overrideFn(ob, specName)
   end
 
   for key, action in pairs(ob) do

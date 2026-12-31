@@ -1,21 +1,20 @@
 ## Interface: 16001
 ## Title: Handlium
-## Notes: Hardwired keybindings and class macros for WoW Forever
+## Notes: Account-wide & per-class keybindings and macro generator
 ## Author: Kelly Crabbé AKA MoonWitch
-## Version: 3.0.0
-## X-Website: https://github.com/moonwitch/Handlium
-## X-Email: kelly.crabbe@gmail.com
-## Category: Keybinds & Macro's
+## Version: 20261126.01-Release
+## Group: Keybindings & Macros
 ## IconTexture: Interface\AddOns\Handlium\Handlium.png
 
-
+# Macro generator (must load before Bindings.lua)
 createmacro.lua
+
+# Base bindings & handler
 Bindings.lua
 
-# Optional modular class files (uncomment as you populate them)
-# class\priest.lua
-# class\mage.lua
-# class\shaman.lua
-# class\druid.lua
-# class\monk.lua
-# class\warlock.lua
+# Class override modules
+class\druid.lua
+class\mage.lua
+class\paladin.lua
+class\priest.lua
+class\shaman.lua
